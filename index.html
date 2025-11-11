@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Image → Video Downloader (Red Theme)</title>
+<title>Image → Video Downloader (with Online Generate)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
   * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
@@ -16,7 +16,7 @@
     color: #ff0033; text-shadow: 0 0 12px #ff0033; text-align: center;
   }
   .container {
-    background: #111; border-radius: 20px; padding: 25px; max-width: 520px; width: 100%;
+    background: #111; border-radius: 20px; padding: 25px; max-width: 540px; width: 100%;
     box-shadow: 0 0 25px rgba(255, 0, 51, 0.3);
   }
   input, select, button {
@@ -41,6 +41,29 @@
     display: none; margin-top: 20px; background: #1a1a1a; border-radius: 10px;
     padding: 15px; font-family: monospace; white-space: pre-wrap; color: #ff5555;
   }
+  .switch-container {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 10px;
+    background: #1b1b1b; padding: 10px 15px; border-radius: 10px;
+  }
+  .switch-label { font-size: 14px; color: #ccc; }
+  .switch {
+    position: relative; display: inline-block; width: 48px; height: 24px;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #555; transition: .4s; border-radius: 24px;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background-color: white; transition: .4s; border-radius: 50%;
+  }
+  input:checked + .slider {
+    background-color: #ff0033;
+  }
+  input:checked + .slider:before {
+    transform: translateX(24px);
+  }
 </style>
 </head>
 <body>
@@ -54,6 +77,15 @@
       <option value="m">Minutes</option>
       <option value="h">Hours</option>
     </select>
+
+    <div class="switch-container">
+      <span class="switch-label">Online Generate Mode</span>
+      <label class="switch">
+        <input type="checkbox" id="onlineSwitch" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
     <button id="generateBtn"><i class="fa-solid fa-download"></i> Download Video</button>
     <p class="loader" id="loader">⏳ Processing... please wait.</p>
     <video id="outputVideo" controls></video>
@@ -64,7 +96,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/ffmpeg.min.js"></script>
   <script>
     const { createFFmpeg, fetchFile } = FFmpeg;
-    const ffmpeg = createFFmpeg({ log:false });
+    const ffmpeg = createFFmpeg({ log: false });
 
     const imageInput = document.getElementById('imageInput');
     const durationInput = document.getElementById('durationInput');
@@ -74,8 +106,9 @@
     const downloadLink = document.getElementById('downloadLink');
     const loader = document.getElementById('loader');
     const cmdBox = document.getElementById('cmdBox');
+    const onlineSwitch = document.getElementById('onlineSwitch');
 
-    function convertToSeconds(value, unit){
+    function convertToSeconds(value, unit) {
       switch(unit){
         case 'ms': return value / 1000;
         case 's':  return value;
@@ -85,50 +118,53 @@
       }
     }
 
-    generateBtn.addEventListener('click', async ()=>{
+    generateBtn.addEventListener('click', async () => {
       const files = imageInput.files;
       const durationValue = parseFloat(durationInput.value);
       const unit = durationUnit.value;
+      const onlineMode = onlineSwitch.checked;
 
-      if(files.length === 0) return alert('Please upload one or more images.');
-      if(!durationValue || durationValue <= 0) return alert('Please enter a valid duration.');
+      if (files.length === 0) return alert('Please upload one or more images.');
+      if (!durationValue || durationValue <= 0) return alert('Please enter a valid duration.');
 
       const durationInSec = convertToSeconds(durationValue, unit);
       const totalSec = durationInSec * files.length;
 
-      // If user asks for >1 hour, suggest desktop FFmpeg
-      if(totalSec > 3600){
+      if (!onlineMode && totalSec > 1) {
         const fileName = files[0] ? files[0].name : "your_image.png";
         const cmd = `ffmpeg -loop 1 -i ${fileName} -t ${Math.round(totalSec)} -vf scale=1280:720 -pix_fmt yuv420p output.mp4`;
-        cmdBox.style.display='block';
-        cmdBox.textContent =
-`⚠️ This duration (${(totalSec/3600).toFixed(1)} hours) is too large for browsers.
-Use desktop FFmpeg instead.
+        cmdBox.style.display = 'block';
+        cmdBox.textContent = 
+`⚙️ OFFLINE MODE ACTIVE
 
-Copy & paste this in your computer's terminal / CMD:
+Copy and paste this command in your computer's CMD or Terminal:
 
 ${cmd}
 
 (Install FFmpeg from https://ffmpeg.org/download.html)`;
-        outputVideo.style.display='none';
-        downloadLink.style.display='none';
-        loader.style.display='none';
+        loader.style.display = 'none';
+        outputVideo.style.display = 'none';
+        downloadLink.style.display = 'none';
         return;
       }
 
-      loader.style.display='block';
-      outputVideo.style.display='none';
-      downloadLink.style.display='none';
-      cmdBox.style.display='none';
+      if (totalSec > 3600 && onlineMode) {
+        alert('⚠️ Long duration detected. It may crash your browser!');
+      }
 
-      if(!ffmpeg.isLoaded()) await ffmpeg.load();
+      loader.style.display = 'block';
+      outputVideo.style.display = 'none';
+      downloadLink.style.display = 'none';
+      cmdBox.style.display = 'none';
 
-      for(let i=0; i<files.length; i++){
+      if (!ffmpeg.isLoaded()) await ffmpeg.load();
+
+      for (let i = 0; i < files.length; i++) {
         ffmpeg.FS('writeFile', `img${i}.png`, await fetchFile(files[i]));
       }
 
       let listFile = '';
-      for(let i=0; i<files.length; i++){
+      for (let i = 0; i < files.length; i++) {
         listFile += `file 'img${i}.png'\n`;
         listFile += `duration ${durationInSec}\n`;
       }
