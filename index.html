@@ -3,46 +3,48 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Image → Video Generator (Red Edition)</title>
+<title>Image → Video Downloader (Red Theme)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-  *{box-sizing:border-box;font-family:'Poppins',sans-serif;}
-  body{
-    background:#0a0a0a;color:#fff;display:flex;flex-direction:column;
-    align-items:center;justify-content:flex-start;min-height:100vh;
-    margin:0;padding:30px;
+  * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+  body {
+    background: #0a0a0a; color: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; min-height: 100vh;
+    margin: 0; padding: 30px;
   }
-  h1{color:#ff004c;text-shadow:0 0 12px #ff004c;text-align:center;}
-  .container{
-    background:#111;border-radius:20px;padding:25px;max-width:520px;width:100%;
-    box-shadow:0 0 25px rgba(255,0,76,0.3);
+  h1 {
+    color: #ff0033; text-shadow: 0 0 12px #ff0033; text-align: center;
   }
-  input,select,button{
-    width:100%;padding:12px;margin-top:10px;border:none;border-radius:10px;
-    font-size:15px;
+  .container {
+    background: #111; border-radius: 20px; padding: 25px; max-width: 520px; width: 100%;
+    box-shadow: 0 0 25px rgba(255, 0, 51, 0.3);
   }
-  input[type="file"],input[type="number"],select{
-    background:#1b1b1b;color:#ccc;
+  input, select, button {
+    width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 10px;
+    font-size: 15px;
   }
-  button{
-    background:#ff004c;color:#fff;font-weight:600;cursor:pointer;transition:.3s;
+  input[type="file"], input[type="number"], select {
+    background: #1b1b1b; color: #ccc;
   }
-  button:hover{background:#ff3366;}
-  video{
-    margin-top:20px;border-radius:15px;max-width:100%;display:none;
+  button {
+    background: #ff0033; color: #000; font-weight: 600; cursor: pointer; transition: .3s;
   }
-  #downloadLink{
-    display:none;margin-top:15px;text-decoration:none;color:#ff3366;font-weight:bold;
+  button:hover { background: #ff4444; color: #fff; }
+  video {
+    margin-top: 20px; border-radius: 15px; max-width: 100%; display: none;
   }
-  .loader{display:none;margin-top:10px;color:#aaa;font-style:italic;}
-  #cmdBox{
-    display:none;margin-top:20px;background:#1a1a1a;border-radius:10px;
-    padding:15px;font-family:monospace;white-space:pre-wrap;color:#ff3366;
+  #downloadLink {
+    display: none; margin-top: 15px; text-decoration: none; color: #ff6666; font-weight: bold;
+  }
+  .loader { display: none; margin-top: 10px; color: #aaa; font-style: italic; }
+  #cmdBox {
+    display: none; margin-top: 20px; background: #1a1a1a; border-radius: 10px;
+    padding: 15px; font-family: monospace; white-space: pre-wrap; color: #ff5555;
   }
 </style>
 </head>
 <body>
-  <h1><i class="fa-solid fa-photo-film"></i> Image → Video Generator</h1>
+  <h1><i class="fa-solid fa-photo-film"></i> Image → Video Downloader</h1>
   <div class="container">
     <input type="file" id="imageInput" accept="image/*" multiple>
     <input type="number" id="durationInput" placeholder="Duration per image" min="1" value="5">
@@ -52,7 +54,7 @@
       <option value="m">Minutes</option>
       <option value="h">Hours</option>
     </select>
-    <button id="generateBtn"><i class="fa-solid fa-play"></i> Generate Video</button>
+    <button id="generateBtn"><i class="fa-solid fa-download"></i> Download Video</button>
     <p class="loader" id="loader">⏳ Processing... please wait.</p>
     <video id="outputVideo" controls></video>
     <a id="downloadLink" download="slideshow_video.mp4">⬇️ Download Video</a>
@@ -75,10 +77,10 @@
 
     function convertToSeconds(value, unit){
       switch(unit){
-        case 'ms': return value/1000;
+        case 'ms': return value / 1000;
         case 's':  return value;
-        case 'm':  return value*60;
-        case 'h':  return value*3600;
+        case 'm':  return value * 60;
+        case 'h':  return value * 3600;
         default:   return value;
       }
     }
@@ -88,12 +90,13 @@
       const durationValue = parseFloat(durationInput.value);
       const unit = durationUnit.value;
 
-      if(files.length===0) return alert('Please upload one or more images.');
-      if(!durationValue || durationValue<=0) return alert('Please enter a valid duration.');
+      if(files.length === 0) return alert('Please upload one or more images.');
+      if(!durationValue || durationValue <= 0) return alert('Please enter a valid duration.');
 
       const durationInSec = convertToSeconds(durationValue, unit);
       const totalSec = durationInSec * files.length;
 
+      // If user asks for >1 hour, suggest desktop FFmpeg
       if(totalSec > 3600){
         const fileName = files[0] ? files[0].name : "your_image.png";
         const cmd = `ffmpeg -loop 1 -i ${fileName} -t ${Math.round(totalSec)} -vf scale=1280:720 -pix_fmt yuv420p output.mp4`;
@@ -120,35 +123,35 @@ ${cmd}
 
       if(!ffmpeg.isLoaded()) await ffmpeg.load();
 
-      for(let i=0;i<files.length;i++){
-        ffmpeg.FS('writeFile',`img${i}.png`,await fetchFile(files[i]));
+      for(let i=0; i<files.length; i++){
+        ffmpeg.FS('writeFile', `img${i}.png`, await fetchFile(files[i]));
       }
 
-      let listFile='';
-      for(let i=0;i<files.length;i++){
+      let listFile = '';
+      for(let i=0; i<files.length; i++){
         listFile += `file 'img${i}.png'\n`;
         listFile += `duration ${durationInSec}\n`;
       }
-      listFile += `file 'img${files.length-1}.png'\n`;
-      ffmpeg.FS('writeFile','list.txt',new TextEncoder().encode(listFile));
+      listFile += `file 'img${files.length - 1}.png'\n`;
+      ffmpeg.FS('writeFile', 'list.txt', new TextEncoder().encode(listFile));
 
       await ffmpeg.run(
-        '-f','concat','-safe','0',
-        '-i','list.txt',
-        '-vf','scale=1280:720,format=yuv420p',
+        '-f', 'concat', '-safe', '0',
+        '-i', 'list.txt',
+        '-vf', 'scale=1280:720,format=yuv420p',
         'output.mp4'
       );
 
-      const data = ffmpeg.FS('readFile','output.mp4');
-      const videoBlob = new Blob([data.buffer],{type:'video/mp4'});
+      const data = ffmpeg.FS('readFile', 'output.mp4');
+      const videoBlob = new Blob([data.buffer], { type: 'video/mp4' });
       const videoUrl = URL.createObjectURL(videoBlob);
 
       outputVideo.src = videoUrl;
-      outputVideo.style.display='block';
+      outputVideo.style.display = 'block';
       downloadLink.href = videoUrl;
-      downloadLink.style.display='inline-block';
+      downloadLink.style.display = 'inline-block';
 
-      // Auto-download
+      // Auto-download instantly
       const a = document.createElement('a');
       a.href = videoUrl;
       a.download = 'generated_slideshow.mp4';
@@ -156,7 +159,7 @@ ${cmd}
       a.click();
       document.body.removeChild(a);
 
-      loader.style.display='none';
+      loader.style.display = 'none';
     });
   </script>
 </body>
