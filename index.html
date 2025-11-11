@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Image → Video Generator (with 1000-Hour Option)</title>
+<title>Image → Video Generator (Red Edition)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
   *{box-sizing:border-box;font-family:'Poppins',sans-serif;}
@@ -12,10 +12,10 @@
     align-items:center;justify-content:flex-start;min-height:100vh;
     margin:0;padding:30px;
   }
-  h1{color:#00c3ff;text-shadow:0 0 12px #00c3ff;text-align:center;}
+  h1{color:#ff004c;text-shadow:0 0 12px #ff004c;text-align:center;}
   .container{
     background:#111;border-radius:20px;padding:25px;max-width:520px;width:100%;
-    box-shadow:0 0 25px rgba(0,195,255,0.2);
+    box-shadow:0 0 25px rgba(255,0,76,0.3);
   }
   input,select,button{
     width:100%;padding:12px;margin-top:10px;border:none;border-radius:10px;
@@ -25,19 +25,19 @@
     background:#1b1b1b;color:#ccc;
   }
   button{
-    background:#00c3ff;color:#000;font-weight:600;cursor:pointer;transition:.3s;
+    background:#ff004c;color:#fff;font-weight:600;cursor:pointer;transition:.3s;
   }
-  button:hover{background:#00ffcc;}
+  button:hover{background:#ff3366;}
   video{
     margin-top:20px;border-radius:15px;max-width:100%;display:none;
   }
   #downloadLink{
-    display:none;margin-top:15px;text-decoration:none;color:#00ffcc;font-weight:bold;
+    display:none;margin-top:15px;text-decoration:none;color:#ff3366;font-weight:bold;
   }
   .loader{display:none;margin-top:10px;color:#aaa;font-style:italic;}
   #cmdBox{
     display:none;margin-top:20px;background:#1a1a1a;border-radius:10px;
-    padding:15px;font-family:monospace;white-space:pre-wrap;color:#00ffcc;
+    padding:15px;font-family:monospace;white-space:pre-wrap;color:#ff3366;
   }
 </style>
 </head>
@@ -94,7 +94,6 @@
       const durationInSec = convertToSeconds(durationValue, unit);
       const totalSec = durationInSec * files.length;
 
-      // if user asks for >1 hour, suggest desktop FFmpeg
       if(totalSec > 3600){
         const fileName = files[0] ? files[0].name : "your_image.png";
         const cmd = `ffmpeg -loop 1 -i ${fileName} -t ${Math.round(totalSec)} -vf scale=1280:720 -pix_fmt yuv420p output.mp4`;
